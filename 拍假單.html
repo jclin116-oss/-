@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>假單截圖轉行事曆 (.ics)</title>
+  <title>拍假單 — 假單截圖轉行事曆 (.ics)</title>
   <style>
     :root {
       --primary: #0f4c81;
@@ -177,7 +177,7 @@
 <body>
 
 <div class="container">
-  <h1>假單截圖轉行事曆 (.ics)</h1>
+  <h1>拍假單 — 假單截圖轉行事曆 (.ics)</h1>
 
   <div class="card">
     <div class="card-title">
@@ -192,15 +192,15 @@
       <strong>📌 如何取得 Gemini API Key：</strong>
       <ol>
         <li>使用 Google 帳號前往 <a href="https://aistudio.google.com/" target="_blank" rel="noopener" style="color:var(--primary); font-weight:bold;">Google AI Studio</a>。</li>
-        <li>登入後，點擊頁面左上角或側邊選單的 <strong>「Get API key」</strong>。</li>
-        <li>選擇專案（可選預設專案）並點擊建立。</li>
-        <li>將產生的金鑰複製並貼在下方輸入框，點擊「儲存設定」即可（金鑰僅保存在你的瀏覽器本機）。</li>
+        <li>點擊左上角三條橫線選單（<code>☰</code>），進入 <strong>Get API key</strong>（或 <strong>API keys</strong>）。</li>
+        <li>點擊 <strong>Create API key</strong>，選擇專案並建立。</li>
+        <li>複製產生的金鑰並貼在下方輸入框，點擊「儲存設定」即可（金鑰僅保存在你的瀏覽器本機）。</li>
       </ol>
     </div>
 
     <div id="apiSection" style="margin-top: 12px;">
       <label for="apiKeyInput">Gemini API Key</label>
-      <input type="password" id="apiKeyInput" placeholder="請貼上 AIzaSy 開頭的金鑰..." />
+      <input type="password" id="apiKeyInput" placeholder="請貼上 Gemini API Key..." />
 
       <label for="modelSelect">選用模型</label>
       <select id="modelSelect">
@@ -266,6 +266,16 @@
   const KEY_STORAGE = "leave_gemini_api_key";
   const MODEL_STORAGE = "leave_gemini_model";
   const FILTER_STORAGE = "leave_user_keyword";
+  const DEFAULT_MODEL = "gemini-2.5-flash";
+
+  function resolveModel() {
+    const selectEl = document.getElementById("modelSelect");
+    const raw = (selectEl && selectEl.value) || localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL;
+    const validValues = Array.from(selectEl.options).map((o) => o.value);
+    const chosen = validValues.includes(raw) ? raw : DEFAULT_MODEL;
+    if (selectEl) selectEl.value = chosen;
+    return chosen;
+  }
 
   window.onload = function () {
     const savedKey = localStorage.getItem(KEY_STORAGE);
@@ -279,6 +289,8 @@
     if (savedModel) {
       document.getElementById("modelSelect").value = savedModel;
     }
+    resolveModel();
+
     if (savedFilter) {
       document.getElementById("filterKeyword").value = savedFilter;
     }
@@ -324,7 +336,7 @@
 
   function saveSettings() {
     const key = document.getElementById("apiKeyInput").value.trim();
-    const model = document.getElementById("modelSelect").value;
+    const model = resolveModel();
     if (!key) {
       alert("請輸入有效的 Gemini API Key");
       return;
@@ -340,7 +352,6 @@
     }, 1200);
   }
 
-  // 將圖片適度縮放與壓縮，避免大圖導致請求失敗或逾時
   function compressImageToBase64(file, maxSide = 1280, quality = 0.82) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -390,6 +401,7 @@
   }
 
   async function recognizeWithGemini(base64Data, mimeType, apiKey, model, keyword) {
+    const safeModel = model || DEFAULT_MODEL;
     const targetHint = keyword
       ? `請優先尋找符合「${keyword}」的假單紀錄；若找不到完全符合者，再抓第一筆假單紀錄。`
       : "請抓取第一筆假單紀錄。";
@@ -402,13 +414,16 @@
       "欄位說明：start_roc_date 與 end_roc_date 填起迄的民國年月日（如 115/12/15），start_time 與 end_time 填 24 小時制時間（如 08:30、13:30）。"
     ].join("\n");
 
-    const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(safeModel)}:generateContent`;
 
     let response;
     try {
       response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
         body: JSON.stringify({
           contents: [
             {
@@ -426,7 +441,7 @@
         })
       });
     } catch (networkErr) {
-      throw new Error("Failed to fetch（可能受公司網路/防火牆/代理伺服器/外掛阻擋，或無法連至 generativelanguage.googleapis.com）");
+      throw new Error("Failed to fetch（可能受網路/防火牆/代理伺服器/外掛阻擋，或無法連至 generativelanguage.googleapis.com）");
     }
 
     const data = await response.json().catch(() => ({}));
@@ -449,8 +464,8 @@
 
     statusText.classList.remove("error");
 
-    const apiKey = localStorage.getItem(KEY_STORAGE) || document.getElementById("apiKeyInput").value.trim();
-    const model = localStorage.getItem(MODEL_STORAGE) || document.getElementById("modelSelect").value;
+    const apiKey = (localStorage.getItem(KEY_STORAGE) || document.getElementById("apiKeyInput").value || "").trim();
+    const model = resolveModel();
     const keyword = document.getElementById("filterKeyword").value.trim();
 
     if (!apiKey) {
