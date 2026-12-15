@@ -204,7 +204,7 @@
 
       <label for="modelSelect">選用模型</label>
       <select id="modelSelect">
-        <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
         <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
       </select>
 
@@ -266,28 +266,25 @@
   const KEY_STORAGE = "leave_gemini_api_key";
   const MODEL_STORAGE = "leave_gemini_model";
   const FILTER_STORAGE = "leave_user_keyword";
-  const DEFAULT_MODEL = "gemini-2.5-flash";
+  const DEFAULT_MODEL = "gemini-3.8-flash";
 
   function resolveModel() {
     const selectEl = document.getElementById("modelSelect");
-    const raw = (selectEl && selectEl.value) || localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL;
     const validValues = Array.from(selectEl.options).map((o) => o.value);
-    const chosen = validValues.includes(raw) ? raw : DEFAULT_MODEL;
-    if (selectEl) selectEl.value = chosen;
+    const saved = localStorage.getItem(MODEL_STORAGE);
+    const candidate = saved || selectEl.value || DEFAULT_MODEL;
+    const chosen = validValues.includes(candidate) ? candidate : DEFAULT_MODEL;
+    selectEl.value = chosen;
     return chosen;
   }
 
   window.onload = function () {
     const savedKey = localStorage.getItem(KEY_STORAGE);
-    const savedModel = localStorage.getItem(MODEL_STORAGE);
     const savedFilter = localStorage.getItem(FILTER_STORAGE);
 
     if (savedKey) {
       document.getElementById("apiKeyInput").value = savedKey;
       document.getElementById("apiSection").classList.add("hidden");
-    }
-    if (savedModel) {
-      document.getElementById("modelSelect").value = savedModel;
     }
     resolveModel();
 
@@ -414,16 +411,13 @@
       "欄位說明：start_roc_date 與 end_roc_date 填起迄的民國年月日（如 115/12/15），start_time 與 end_time 填 24 小時制時間（如 08:30、13:30）。"
     ].join("\n");
 
-    const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(safeModel)}:generateContent`;
+    const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(safeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     let response;
     try {
       response = await fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [
             {
@@ -441,7 +435,7 @@
         })
       });
     } catch (networkErr) {
-      throw new Error("Failed to fetch（可能受網路/防火牆/代理伺服器/外掛阻擋，或無法連至 generativelanguage.googleapis.com）");
+      throw new Error("Failed to fetch（可能受公司網路/防火牆/代理伺服器/外掛阻擋，或無法連至 generativelanguage.googleapis.com）");
     }
 
     const data = await response.json().catch(() => ({}));
