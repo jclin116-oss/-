@@ -1,65 +1,195 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>電表接線現場視覺檢核</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>拍假單 v2.3 — 假單截圖轉行事曆 (.ics)</title>
   <style>
     :root {
       --primary: #0f4c81;
       --primary-light: #e6f0fa;
-      --danger: #d93025;
       --success: #188038;
-      --warning: #f29900;
+      --danger: #d93025;
       --bg: #f4f6f9;
       --card: #ffffff;
       --text: #202124;
       --border: #dadce0;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); line-height: 1.5; }
-    .container { max-width: 640px; margin: 0 auto; }
-    h1 { font-size: 1.35rem; color: var(--primary); margin: 0 0 16px 0; text-align: center; }
-    .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border: 1px solid var(--border); }
-    .card-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; color: var(--primary); }
-    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; color: #3c4043; }
-    input[type="password"], input[type="text"], select {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; margin-bottom: 10px; background: #fff;
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.3rem;
+      color: var(--primary);
+      margin: 0 0 16px 0;
+      text-align: center;
+    }
+    .ver-tag {
+      font-size: 0.75rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--primary);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #3c4043;
+    }
+    input[type="password"],
+    input[type="text"],
+    input[type="file"],
+    input[type="datetime-local"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
     }
     .btn {
-      display: inline-block; width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-align: center; transition: opacity 0.2s;
+      display: inline-block;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: opacity 0.2s;
+      margin-bottom: 8px;
     }
-    .btn:active { opacity: 0.8; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-outline { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary); }
-    .btn-sm { padding: 6px 12px; font-size: 0.85rem; width: auto; }
+    .btn:active {
+      opacity: 0.8;
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-outline {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      width: auto;
+      margin-bottom: 0;
+    }
     .preview-box {
-      width: 100%; min-height: 160px; border: 2px dashed var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fafafa; margin-top: 8px; position: relative;
+      width: 100%;
+      min-height: 120px;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #fafafa;
+      margin-top: 8px;
     }
-    .preview-box img, .preview-box canvas { max-width: 100%; max-height: 360px; display: block; }
-    .placeholder-text { color: #80868b; font-size: 0.9rem; padding: 20px; text-align: center; }
-    .status-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; }
-    .status-pass { background: #e6f4ea; color: var(--success); }
-    .status-fail { background: #fce8e6; color: var(--danger); }
-    .error-item { background: #fff8f7; border-left: 4px solid var(--danger); padding: 10px 12px; margin-bottom: 10px; border-radius: 0 8px 8px 0; }
-    .error-title { font-weight: 700; color: var(--danger); margin-bottom: 4px; }
-    .error-fix { font-size: 0.92rem; color: #3c4043; }
-    .loader { display: none; text-align: center; padding: 20px; }
-    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 36px; height: 36px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    .hidden { display: none; }
-    .note { font-size: 0.8rem; color: #5f6368; margin-top: 4px; }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 320px;
+      display: block;
+    }
+    .placeholder-text {
+      color: #80868b;
+      font-size: 0.9rem;
+      padding: 16px;
+      text-align: center;
+    }
+    .note {
+      font-size: 0.82rem;
+      color: #5f6368;
+      margin-top: -6px;
+      margin-bottom: 10px;
+    }
+    .status {
+      margin: 12px 0 4px 0;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--primary);
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .status.error {
+      color: var(--danger);
+    }
     .tutorial-box {
-      background: #f8f9fa; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-top: 10px; font-size: 0.88rem; color: #2d3748;
+      background: #f8f9fa;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #2d3748;
     }
-    .tutorial-box ol { margin: 6px 0 0 20px; padding: 0; }
-    .tutorial-box li { margin-bottom: 4px; }
+    .tutorial-box ol {
+      margin: 6px 0 0 20px;
+      padding: 0;
+    }
+    .tutorial-box li {
+      margin-bottom: 4px;
+    }
+    .hidden {
+      display: none;
+    }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <h1>電表接線現場視覺檢核</h1>
+  <h1>拍假單 — 假單截圖轉行事曆<span class="ver-tag">v2.3</span></h1>
 
   <div class="card">
     <div class="card-title">
@@ -71,382 +201,424 @@
     </div>
 
     <div id="tutorialBox" class="tutorial-box hidden">
-      <strong>📌 如何免費取得 Gemini API Key：</strong>
+      <strong>📌 如何取得 Gemini API Key：</strong>
       <ol>
-        <li>使用 Google 帳號前往 <a href="https://aistudio.google.com/" target="_blank" style="color:var(--primary); font-weight:bold;">Google AI Studio</a>。</li>
-        <li>登入後，點擊頁面左上角的 <strong>「Get API key」</strong>。</li>
-        <li>選擇專案（可選預設的 <em>Default Gemini Project</em>）並點擊建立。</li>
-        <li>將產生的金鑰複製並貼在下方輸入框，點擊「儲存設定」即可。</li>
+        <li>使用 Google 帳號前往 <a href="https://aistudio.google.com/" target="_blank" rel="noopener" style="color:var(--primary); font-weight:bold;">Google AI Studio</a>。</li>
+        <li>點擊左上角三條橫線選單（<code>☰</code>），進入 <strong>Get API key</strong>（或 <strong>API keys</strong>）。</li>
+        <li>點擊 <strong>Create API key</strong>，選擇專案並建立。</li>
+        <li>複製產生的金鑰並貼在下方輸入框，點擊「儲存設定」即可（金鑰僅保存在你的瀏覽器本機）。</li>
       </ol>
     </div>
 
     <div id="apiSection" style="margin-top: 12px;">
       <label for="apiKeyInput">Gemini API Key</label>
-      <input type="password" id="apiKeyInput" placeholder="請貼上 AIzaSy 開頭的金鑰...">
+      <input type="password" id="apiKeyInput" placeholder="請貼上 Gemini API Key..." />
+
       <label for="modelSelect">選用模型</label>
       <select id="modelSelect">
         <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
         <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
       </select>
+
       <button type="button" class="btn btn-primary btn-sm" onclick="saveSettings()">儲存設定</button>
       <span id="saveMsg" style="font-size:0.85rem; color:var(--success); margin-left:8px;"></span>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-title">2. 選擇標準接線範例圖</div>
-
-    <label for="presetSelect">方式 A：從預設圖庫選擇</label>
-    <select id="presetSelect" onchange="loadPresetImage()">
-      <option value="">-- 請選擇預設接線圖 --</option>
-    </select>
-
-    <label for="refUpload" style="margin-top:8px;">方式 B：直接上傳新圖檔</label>
-    <input type="file" id="refUpload" accept="image/*" onchange="handleFileUpload(event, 'ref')">
-
-    <div class="preview-box" id="refPreviewBox">
-      <span class="placeholder-text">尚未載入標準接線圖</span>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">3. 拍攝現場接線照片</div>
-    <input type="file" id="fieldUpload" accept="image/*" capture="environment" onchange="handleFileUpload(event, 'field')">
-    <div class="note">提示：請確保光線充足，端子排孔位與線色標示清晰可見。</div>
-    <div class="preview-box" id="fieldPreviewBox">
-      <span class="placeholder-text">點擊上方按鈕開啟相機拍照或選取照片</span>
-    </div>
-  </div>
-
-  <button type="button" class="btn btn-primary" id="analyzeBtn" onclick="runInspection()">開始比對與判讀</button>
-
-  <div class="loader" id="loader">
-    <div class="spinner"></div>
-    <div>正在比對線路邏輯與接線狀態，請稍候...</div>
-  </div>
-
-  <div class="card hidden" id="resultCard" style="margin-top:16px;">
     <div class="card-title">
-      <span>檢核結果報告</span>
-      <span id="statusBadge" class="status-badge"></span>
+      <span>2. 篩選條件與上傳假單截圖</span>
     </div>
 
-    <div class="preview-box" style="border-style:solid; border-color:var(--primary); margin-bottom:12px;">
-      <canvas id="resultCanvas"></canvas>
-    </div>
-    <div class="note" style="margin-bottom:12px; text-align:center;">紅框標示處為需調整之接線位置</div>
+    <label for="filterKeyword">你的姓名或員編（選填，若截圖含多人時自動過濾）</label>
+    <input type="text" id="filterKeyword" placeholder="例如：林家丞 或 272260" />
 
-    <div id="summaryText" style="margin-bottom:12px; font-weight:600;"></div>
-    <div id="errorList"></div>
+    <label for="imageInput">上傳差假系統截圖（可先手動填寫下方，再上傳辨識帶入）</label>
+    <input type="file" id="imageInput" accept="image/*" />
+    <div class="note">可直接先在下方手動輸入，或上傳截圖由 AI 自動填入並再微調。</div>
+
+    <div class="preview-box" id="previewBox">
+      <span class="placeholder-text">尚未選擇截圖</span>
+    </div>
+
+    <div id="statusText" class="status"></div>
+  </div>
+
+  <div class="card" id="resultCard">
+    <div class="card-title">
+      <span>3. 手動輸入 / 確認事件並下載</span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearForm()">清空重填</button>
+    </div>
+
+    <label for="eventTitle">事件標題</label>
+    <input type="text" id="eventTitle" placeholder="例如：[已核准][差假] 林家丞 (272260) - 22公出" />
+
+    <label for="startTime">開始時間（西元）</label>
+    <input type="datetime-local" id="startTime" />
+
+    <label for="endTime">結束時間（西元）</label>
+    <input type="datetime-local" id="endTime" />
+
+    <label for="alarmTrigger">提醒時間設定</label>
+    <select id="alarmTrigger">
+      <option value="-PT15M">開始前 15 分鐘</option>
+      <option value="-PT30M" selected>開始前 30 分鐘</option>
+      <option value="-PT1H">開始前 1 小時</option>
+      <option value="-PT12H">前 12 小時</option>
+      <option value="-P1D">前 1 天同一時間</option>
+    </select>
+    <div class="note">註：iPhone 行事曆會直接套用此提醒；Google 日曆匯入 .ics 會改吃日曆預設通知（請確認 Google 日曆設定已開啟預設通知，或改用下方 Google 日曆連結）。</div>
+
+    <label for="eventDesc">備註 / 事由</label>
+    <input type="text" id="eventDesc" placeholder="例如：事由：走動管理（地點：汐止、金山）" />
+
+    <button type="button" class="btn btn-primary" id="downloadBtn" onclick="downloadIcs()">下載行事曆檔 (.ics) 並加入提醒</button>
+    <button type="button" class="btn btn-outline" onclick="openGoogleCalendar()">直接開啟 Google 日曆新增（含通知）</button>
   </div>
 </div>
 
 <script>
-  const PRESET_DIAGRAMS = [
-    { name: "單二 110V 非倍數表 (1倍表)", file: "單二1101倍表.png" },
-    { name: "單二 110V 倍數表", file: "單二110倍數表.png" },
-    { name: "0010 - 1Φ2W 220V 非倍數 一元件 大同表", file: "0010.jpg" },
-    { name: "0020 - 1Φ3W 110/220V 非倍數 塑膠表箱", file: "0020.jpg" },
-    { name: "0030 - 1Φ3W 110/220V 非倍數 金屬表箱", file: "0030.jpg" }
-  ];
-
+  const KEY_STORAGE = "leave_gemini_api_key";
+  const MODEL_STORAGE = "leave_gemini_model";
+  const FILTER_STORAGE = "leave_user_keyword";
   const DEFAULT_MODEL = "gemini-3.8-flash";
-
-  let refImageBase64 = null;
-  let refMimeType = "image/jpeg";
-  let fieldImageBase64 = null;
-  let fieldMimeType = "image/jpeg";
-  let fieldImageObj = null;
 
   function resolveModel() {
     const selectEl = document.getElementById("modelSelect");
     const validValues = Array.from(selectEl.options).map((o) => o.value);
-    const saved = localStorage.getItem("gemini_wire_model");
+    const saved = localStorage.getItem(MODEL_STORAGE);
     const candidate = saved || selectEl.value || DEFAULT_MODEL;
     const chosen = validValues.includes(candidate) ? candidate : DEFAULT_MODEL;
     selectEl.value = chosen;
     return chosen;
   }
 
-  window.onload = function() {
-    const savedKey = localStorage.getItem("gemini_wire_api_key");
+  window.onload = function () {
+    const savedKey = localStorage.getItem(KEY_STORAGE);
+    const savedFilter = localStorage.getItem(FILTER_STORAGE);
+
     if (savedKey) {
       document.getElementById("apiKeyInput").value = savedKey;
       document.getElementById("apiSection").classList.add("hidden");
     }
     resolveModel();
 
-    const select = document.getElementById("presetSelect");
-    PRESET_DIAGRAMS.forEach((item, index) => {
-      const opt = document.createElement("option");
-      opt.value = index;
-      opt.textContent = item.name;
-      select.appendChild(opt);
+    if (savedFilter) {
+      document.getElementById("filterKeyword").value = savedFilter;
+    }
+
+    initDefaultTimesIfEmpty();
+
+    document.getElementById("filterKeyword").addEventListener("change", function () {
+      localStorage.setItem(FILTER_STORAGE, this.value.trim());
     });
+
+    document.getElementById("imageInput").addEventListener("change", handleImageChange);
   };
 
-  function toggleApiSection() {
-    document.getElementById("apiSection").classList.toggle("hidden");
+  function initDefaultTimesIfEmpty() {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, "0");
+    const dd = String(today.getDate()).padStart(2, "0");
+
+    if (!document.getElementById("startTime").value) {
+      document.getElementById("startTime").value = `${yyyy}-${mm}-${dd}T08:00`;
+    }
+    if (!document.getElementById("endTime").value) {
+      document.getElementById("endTime").value = `${yyyy}-${mm}-${dd}T17:00`;
+    }
+  }
+
+  function clearForm() {
+    document.getElementById("eventTitle").value = "";
+    document.getElementById("startTime").value = "";
+    document.getElementById("endTime").value = "";
+    document.getElementById("eventDesc").value = "";
+    initDefaultTimesIfEmpty();
   }
 
   function toggleTutorial() {
-    const box = document.getElementById("tutorialBox");
-    box.classList.toggle("hidden");
+    document.getElementById("tutorialBox").classList.toggle("hidden");
+  }
+
+  function toggleApiSection() {
+    document.getElementById("apiSection").classList.toggle("hidden");
   }
 
   function saveSettings() {
     const key = document.getElementById("apiKeyInput").value.trim();
     const model = resolveModel();
     if (!key) {
-      alert("請輸入有效的 API Key");
+      alert("請輸入有效的 Gemini API Key");
       return;
     }
-    localStorage.setItem("gemini_wire_api_key", key);
-    localStorage.setItem("gemini_wire_model", model);
+    localStorage.setItem(KEY_STORAGE, key);
+    localStorage.setItem(MODEL_STORAGE, model);
+
     const msg = document.getElementById("saveMsg");
     msg.textContent = "已儲存！";
-    setTimeout(() => { msg.textContent = ""; document.getElementById("apiSection").classList.add("hidden"); }, 1200);
+    setTimeout(() => {
+      msg.textContent = "";
+      document.getElementById("apiSection").classList.add("hidden");
+    }, 1200);
   }
 
-  async function loadPresetImage() {
-    const idx = document.getElementById("presetSelect").value;
-    if (idx === "") return;
-    const item = PRESET_DIAGRAMS[idx];
-    const box = document.getElementById("refPreviewBox");
-    box.innerHTML = '<span class="placeholder-text">載入圖檔中...</span>';
-
-    try {
-      const response = await fetch(item.file);
-      if (!response.ok) throw new Error("找不到圖檔：" + item.file);
-      const blob = await response.blob();
-      refMimeType = blob.type || "image/jpeg";
+  function compressImageToBase64(file, maxSide = 1280, quality = 0.82) {
+    return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onloadend = function() {
-        const dataUrl = reader.result;
-        refImageBase64 = dataUrl.split(",")[1];
-        box.innerHTML = `<img src="${dataUrl}" alt="標準圖">`;
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) {
+              h = Math.round((h * maxSide) / w);
+              w = maxSide;
+            } else {
+              w = Math.round((w * maxSide) / h);
+              h = maxSide;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+          resolve({ base64, mimeType: "image/jpeg", previewUrl: dataUrl });
+        };
+        img.onerror = () => reject(new Error("無法讀取圖片內容"));
+        img.src = e.target.result;
       };
-      reader.readAsDataURL(blob);
-    } catch (err) {
-      box.innerHTML = `<span class="placeholder-text" style="color:var(--danger);">無法自動讀取同目錄圖檔，請改用下方直接上傳圖片。</span>`;
-      console.error(err);
-    }
+      reader.onerror = () => reject(new Error("檔案讀取失敗"));
+      reader.readAsDataURL(file);
+    });
   }
 
-  function handleFileUpload(event, target) {
+  function rocToIsoLocal(rocDateStr, timeStr) {
+    if (!rocDateStr || !timeStr) return "";
+    const dMatch = String(rocDateStr).match(/(\d{2,3})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})/);
+    const tMatch = String(timeStr).match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
+    if (!dMatch || !tMatch) return "";
+    const year = parseInt(dMatch[1], 10) + 1911;
+    const month = String(parseInt(dMatch[2], 10)).padStart(2, "0");
+    const day = String(parseInt(dMatch[3], 10)).padStart(2, "0");
+    const hour = String(parseInt(tMatch[1], 10)).padStart(2, "0");
+    const minute = String(parseInt(tMatch[2], 10)).padStart(2, "0");
+    return `${year}-${month}-${day}T${hour}:${minute}`;
+  }
+
+  async function recognizeWithGemini(base64Data, mimeType, apiKey, model, keyword) {
+    const safeModel = model || DEFAULT_MODEL;
+    const targetHint = keyword
+      ? `請優先尋找符合「${keyword}」的假單紀錄；若找不到完全符合者，再抓第一筆假單紀錄。`
+      : "請抓取第一筆假單紀錄。";
+
+    const prompt = [
+      "這是一張台灣差假管理系統的截圖，日期多為民國年（例如 115/12/15）。",
+      targetHint,
+      "請只回傳純 JSON（不要用 ```json 包裝，也不要額外說明文字），格式如下：",
+      '{"name":"","emp_id":"","status":"","leave_type":"","start_roc_date":"","start_time":"","end_roc_date":"","end_time":"","reason":""}',
+      "欄位說明：start_roc_date 與 end_roc_date 填起迄的民國年月日（如 115/12/15），start_time 與 end_time 填 24 小時制時間（如 08:30、13:30）。"
+    ].join("\n");
+
+    const apiEndpoint = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)"
+      + encodeURIComponent(safeModel)
+      + ":generateContent?key="
+      + encodeURIComponent(apiKey);
+
+    const safeEndpointDisplay = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)"
+      + encodeURIComponent(safeModel)
+      + ":generateContent?key=***";
+
+    let response;
+    try {
+      response = await fetch(apiEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: "application/json"
+          }
+        })
+      });
+    } catch (networkErr) {
+      throw new Error(`Failed to fetch | endpoint=${safeEndpointDisplay}`);
+    }
+
+    const rawBodyText = await response.text().catch(() => "");
+    let data = {};
+    try {
+      data = rawBodyText ? JSON.parse(rawBodyText) : {};
+    } catch (_) {
+      data = {};
+    }
+
+    if (!response.ok) {
+      const detail = data.error?.message || rawBodyText.slice(0, 200) || "無回應內容";
+      throw new Error(`HTTP ${response.status} | model=${safeModel} | ${detail} | endpoint=${safeEndpointDisplay}`);
+    }
+
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const cleanJson = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    return JSON.parse(cleanJson);
+  }
+
+  async function handleImageChange(event) {
     const file = event.target.files[0];
     if (!file) return;
 
-    if (target === 'ref') {
-      document.getElementById("presetSelect").value = "";
-    }
+    const previewBox = document.getElementById("previewBox");
+    const statusText = document.getElementById("statusText");
+    const imageInput = document.getElementById("imageInput");
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const img = new Image();
-      img.onload = function() {
-        const MAX_SIZE = 1600;
-        let width = img.width;
-        let height = img.height;
-        if (width > MAX_SIZE || height > MAX_SIZE) {
-          if (width > height) {
-            height = Math.round((height * MAX_SIZE) / width);
-            width = MAX_SIZE;
-          } else {
-            width = Math.round((width * MAX_SIZE) / height);
-            height = MAX_SIZE;
-          }
-        }
+    statusText.classList.remove("error");
 
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.88);
-        const base64Data = compressedDataUrl.split(",")[1];
-
-        if (target === 'ref') {
-          refImageBase64 = base64Data;
-          refMimeType = "image/jpeg";
-          document.getElementById("refPreviewBox").innerHTML = `<img src="${compressedDataUrl}" alt="標準圖">`;
-        } else {
-          fieldImageBase64 = base64Data;
-          fieldMimeType = "image/jpeg";
-          fieldImageObj = new Image();
-          fieldImageObj.src = compressedDataUrl;
-          document.getElementById("fieldPreviewBox").innerHTML = `<img src="${compressedDataUrl}" alt="現場照">`;
-        }
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function runInspection() {
-    const apiKey = (localStorage.getItem("gemini_wire_api_key") || document.getElementById("apiKeyInput").value || "").trim();
+    const apiKey = (localStorage.getItem(KEY_STORAGE) || document.getElementById("apiKeyInput").value || "").trim();
     const model = resolveModel();
+    const keyword = document.getElementById("filterKeyword").value.trim();
 
     if (!apiKey) {
-      alert("請先設定並儲存 API Key");
+      previewBox.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="截圖預覽" />`;
+      statusText.classList.add("error");
+      statusText.textContent = "尚未設定 Gemini API Key，請先至上方設定金鑰，或直接在下方手動輸入後下載。";
       document.getElementById("apiSection").classList.remove("hidden");
       return;
     }
-    if (!refImageBase64) {
-      alert("請選擇或上傳標準接線範例圖");
-      return;
-    }
-    if (!fieldImageBase64) {
-      alert("請拍攝或上傳現場接線照片");
-      return;
-    }
 
-    document.getElementById("analyzeBtn").disabled = true;
-    document.getElementById("loader").style.display = "block";
-    document.getElementById("resultCard").classList.add("hidden");
-
-    const systemPrompt = `你是一位資深的電力公司電表裝設與配電線路檢核工程師。
-現在提供兩張圖片：
-- 第一張是標準接線範例圖。
-- 第二張是現場實際施工照片。
-
-請確實比對端子編號、線色與注意事項，找出所有與標準圖不符之處，並提供現場照片中的正規化座標 [ymin, xmin, ymax, xmax]（0到1000）。
-
-僅回傳純 JSON 格式，無須附加任何額外文字：
-{
-  "is_correct": true 或 false,
-  "summary": "檢核總結說明",
-  "errors": [
-    {
-      "location_name": "位置名稱",
-      "issue": "錯誤描述",
-      "suggestion": "修正建議",
-      "box_2d": [ymin, xmin, ymax, xmax]
-    }
-  ]
-}`;
-
-    const requestBody = {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: systemPrompt },
-            { inline_data: { mime_type: refMimeType, data: refImageBase64 } },
-            { inline_data: { mime_type: fieldMimeType, data: fieldImageBase64 } }
-          ]
-        }
-      ],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: "application/json"
-      }
-    };
+    imageInput.disabled = true;
+    statusText.textContent = `正在處理圖片並辨識截圖內容（模型：${model}）...`;
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody)
-      });
+      const { base64, mimeType, previewUrl } = await compressImageToBase64(file);
+      previewBox.innerHTML = `<img src="${previewUrl}" alt="截圖預覽" />`;
 
-      const rawTextBody = await response.text().catch(() => "");
-      let data = {};
-      try {
-        data = rawTextBody ? JSON.parse(rawTextBody) : {};
-      } catch (_) {
-        data = {};
-      }
+      const parsed = await recognizeWithGemini(base64, mimeType, apiKey, model, keyword);
 
-      if (!response.ok) {
-        const detail = data.error?.message || rawTextBody.slice(0, 200) || "無回應內容";
-        throw new Error(`HTTP ${response.status} | model=${model} | ${detail}`);
-      }
+      const who = parsed.name
+        ? `${parsed.name}${parsed.emp_id ? ` (${parsed.emp_id})` : ""} - `
+        : (keyword ? `${keyword} - ` : "");
+      const leaveType = (parsed.leave_type || "請假").trim();
+      const statusTag = parsed.status ? `[${parsed.status}] ` : "";
 
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      const cleanJson = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-      const result = JSON.parse(cleanJson);
-      renderResult(result);
+      const startIso = rocToIsoLocal(parsed.start_roc_date, parsed.start_time);
+      const endIso = rocToIsoLocal(
+        parsed.end_roc_date || parsed.start_roc_date,
+        parsed.end_time || parsed.start_time
+      );
 
+      document.getElementById("eventTitle").value = `${statusTag}[差假] ${who}${leaveType}`;
+      if (startIso) document.getElementById("startTime").value = startIso;
+      if (endIso) document.getElementById("endTime").value = endIso;
+      document.getElementById("eventDesc").value = parsed.reason ? `事由：${parsed.reason}` : "由假單截圖自動建立";
+
+      statusText.textContent = "辨識完成！下方欄位已帶入並可隨時手動修改。";
     } catch (err) {
-      alert("判讀發生錯誤：" + err.message);
-      console.error(err);
+      statusText.classList.add("error");
+      statusText.textContent = `辨識失敗（${err.message}），可直接在下方手動輸入後下載。`;
     } finally {
-      document.getElementById("analyzeBtn").disabled = false;
-      document.getElementById("loader").style.display = "none";
+      imageInput.disabled = false;
     }
   }
 
-  function renderResult(result) {
-    const resultCard = document.getElementById("resultCard");
-    const badge = document.getElementById("statusBadge");
-    const summaryText = document.getElementById("summaryText");
-    const errorList = document.getElementById("errorList");
-    const canvas = document.getElementById("resultCanvas");
-    const ctx = canvas.getContext("2d");
+  function localIsoToUtcIcs(localIsoStr) {
+    const d = new Date(localIsoStr + ":00+08:00");
+    return d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  }
 
-    resultCard.classList.remove("hidden");
+  function escapeIcsText(str) {
+    return String(str || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      .replace(/\r?\n/g, "\\n");
+  }
 
-    canvas.width = fieldImageObj.width;
-    canvas.height = fieldImageObj.height;
-    ctx.drawImage(fieldImageObj, 0, 0);
+  function downloadIcs() {
+    const title = document.getElementById("eventTitle").value.trim() || "請假提醒";
+    const startVal = document.getElementById("startTime").value;
+    const endVal = document.getElementById("endTime").value;
+    const trigger = document.getElementById("alarmTrigger").value;
+    const desc = document.getElementById("eventDesc").value.trim();
 
-    if (result.is_correct && (!result.errors || result.errors.length === 0)) {
-      badge.textContent = "檢核通過 (OK)";
-      badge.className = "status-badge status-pass";
-    } else {
-      badge.textContent = `發現 ${result.errors ? result.errors.length : 1} 項異常 (NG)`;
-      badge.className = "status-badge status-fail";
+    if (!startVal || !endVal) {
+      alert("請先確認開始與結束時間");
+      return;
     }
 
-    summaryText.textContent = result.summary || "";
-    errorList.innerHTML = "";
+    const dtStartUtc = localIsoToUtcIcs(startVal);
+    const dtEndUtc = localIsoToUtcIcs(endVal);
+    const nowUtc = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
-    if (result.errors && result.errors.length > 0) {
-      const lineWidth = Math.max(4, Math.round(canvas.width / 180));
-      const fontSize = Math.max(16, Math.round(canvas.width / 35));
+    const icsContent = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Screenshot Leave To ICS//TW",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VEVENT",
+      `UID:${Date.now()}-${Math.random().toString(36).slice(2, 8)}@leave-screenshot`,
+      `DTSTAMP:${nowUtc}`,
+      `DTSTART:${dtStartUtc}`,
+      `DTEND:${dtEndUtc}`,
+      `SUMMARY:${escapeIcsText(title)}`,
+      `DESCRIPTION:${escapeIcsText(desc)}`,
+      "STATUS:CONFIRMED",
+      "TRANSP:OPAQUE",
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${escapeIcsText(title)}`,
+      `TRIGGER;RELATED=START:${trigger}`,
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
 
-      result.errors.forEach((err, index) => {
-        const num = index + 1;
+    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${title.replace(/[\\/:*?"<>|]/g, "_")}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 
-        if (err.box_2d && err.box_2d.length === 4) {
-          const [ymin, xmin, ymax, xmax] = err.box_2d;
-          const x = (xmin / 1000) * canvas.width;
-          const y = (ymin / 1000) * canvas.height;
-          const w = ((xmax - xmin) / 1000) * canvas.width;
-          const h = ((ymax - ymin) / 1000) * canvas.height;
+  function openGoogleCalendar() {
+    const title = document.getElementById("eventTitle").value.trim() || "請假提醒";
+    const startVal = document.getElementById("startTime").value;
+    const endVal = document.getElementById("endTime").value;
+    const desc = document.getElementById("eventDesc").value.trim();
 
-          ctx.strokeStyle = "#d93025";
-          ctx.lineWidth = lineWidth;
-          ctx.strokeRect(x, y, w, h);
-
-          const labelText = `#${num}`;
-          ctx.font = `bold ${fontSize}px sans-serif`;
-          const textWidth = ctx.measureText(labelText).width;
-          const labelY = y - fontSize - 6 > 0 ? y - fontSize - 6 : y;
-
-          ctx.fillStyle = "#d93025";
-          ctx.fillRect(x, labelY, textWidth + 12, fontSize + 6);
-
-          ctx.fillStyle = "#ffffff";
-          ctx.fillText(labelText, x + 6, labelY + fontSize);
-        }
-
-        const itemDiv = document.createElement("div");
-        itemDiv.className = "error-item";
-        itemDiv.innerHTML = `
-          <div class="error-title">#${num} ${err.location_name}：${err.issue}</div>
-          <div class="error-fix"><strong>修正建議：</strong>${err.suggestion}</div>
-        `;
-        errorList.appendChild(itemDiv);
-      });
-    } else {
-      errorList.innerHTML = '<div style="color:var(--success); font-weight:600;">未發現接線異常，現場配線與標準圖相符。</div>';
+    if (!startVal || !endVal) {
+      alert("請先確認開始與結束時間");
+      return;
     }
 
-    resultCard.scrollIntoView({ behavior: "smooth" });
+    const dtStartUtc = localIsoToUtcIcs(startVal);
+    const dtEndUtc = localIsoToUtcIcs(endVal);
+
+    const gcalUrl = "[https://calendar.google.com/calendar/render?action=TEMPLATE](https://calendar.google.com/calendar/render?action=TEMPLATE)"
+      + `&text=${encodeURIComponent(title)}`
+      + `&dates=${encodeURIComponent(`${dtStartUtc}/${dtEndUtc}`)}`
+      + `&details=${encodeURIComponent(desc)}`;
+
+    window.open(gcalUrl, "_blank", "noopener");
   }
 </script>
 
