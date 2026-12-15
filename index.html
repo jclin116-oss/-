@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>拍假單 — 假單截圖轉行事曆 (.ics)</title>
+  <title>拍假單 v2.2 — 假單截圖轉行事曆 (.ics)</title>
   <style>
     :root {
       --primary: #0f4c81;
@@ -31,10 +31,19 @@
       margin: 0 auto;
     }
     h1 {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       color: var(--primary);
       margin: 0 0 16px 0;
       text-align: center;
+    }
+    .ver-tag {
+      font-size: 0.75rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      vertical-align: middle;
+      margin-left: 6px;
     }
     .card {
       background: var(--card);
@@ -92,6 +101,7 @@
       cursor: pointer;
       text-align: center;
       transition: opacity 0.2s;
+      margin-bottom: 8px;
     }
     .btn:active {
       opacity: 0.8;
@@ -113,6 +123,7 @@
       padding: 6px 12px;
       font-size: 0.85rem;
       width: auto;
+      margin-bottom: 0;
     }
     .preview-box {
       width: 100%;
@@ -177,7 +188,7 @@
 <body>
 
 <div class="container">
-  <h1>拍假單 — 假單截圖轉行事曆 (.ics)</h1>
+  <h1>拍假單 — 假單截圖轉行事曆<span class="ver-tag">v2.2</span></h1>
 
   <div class="card">
     <div class="card-title">
@@ -249,16 +260,19 @@
 
     <label for="alarmTrigger">提醒時間設定</label>
     <select id="alarmTrigger">
-      <option value="-PT30M">開始前 30 分鐘</option>
+      <option value="-PT15M">開始前 15 分鐘</option>
+      <option value="-PT30M" selected>開始前 30 分鐘</option>
       <option value="-PT1H">開始前 1 小時</option>
-      <option value="-P1D" selected>前 1 天同一時間</option>
       <option value="-PT12H">前 12 小時</option>
+      <option value="-P1D">前 1 天同一時間</option>
     </select>
+    <div class="note">註：iPhone 行事曆會直接套用此提醒；Google 日曆匯入 .ics 會改吃日曆預設通知（請確認 Google 日曆設定已開啟預設通知，或改用下方 Google 日曆連結）。</div>
 
     <label for="eventDesc">備註 / 事由</label>
     <input type="text" id="eventDesc" placeholder="例如：事由：走動管理（地點：汐止、金山）" />
 
     <button type="button" class="btn btn-primary" id="downloadBtn" onclick="downloadIcs()">下載行事曆檔 (.ics) 並加入提醒</button>
+    <button type="button" class="btn btn-outline" onclick="openGoogleCalendar()">直接開啟 Google 日曆新增（含通知）</button>
   </div>
 </div>
 
@@ -411,11 +425,14 @@
       "欄位說明：start_roc_date 與 end_roc_date 填起迄的民國年月日（如 115/12/15），start_time 與 end_time 填 24 小時制時間（如 08:30、13:30）。"
     ].join("\n");
 
-    const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(safeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const apiEndpoint = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)"
+      + encodeURIComponent(safeModel)
+      + ":generateContent?key="
+      + encodeURIComponent(apiKey);
 
     let response;
     try {
-      response = await fetch(url, {
+      response = await fetch(apiEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -435,12 +452,12 @@
         })
       });
     } catch (networkErr) {
-      throw new Error("Failed to fetch（可能受公司網路/防火牆/代理伺服器/外掛阻擋，或無法連至 generativelanguage.googleapis.com）");
+      throw new Error("Failed to fetch（無法連至 Google API，請確認網路狀態）");
     }
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.error?.message || `HTTP ${response.status}`);
+      throw new Error(`${data.error?.message || "API 錯誤"} [HTTP ${response.status} | model=${safeModel}]`);
     }
 
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
@@ -471,7 +488,7 @@
     }
 
     imageInput.disabled = true;
-    statusText.textContent = "正在處理圖片並辨識截圖內容，請稍候...";
+    statusText.textContent = `正在處理圖片並辨識截圖內容（模型：${model}）...`;
 
     try {
       const { base64, mimeType, previewUrl } = await compressImageToBase64(file);
@@ -505,6 +522,19 @@
     }
   }
 
+  function localIsoToUtcIcs(localIsoStr) {
+    const d = new Date(localIsoStr + ":00+08:00");
+    return d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  }
+
+  function escapeIcsText(str) {
+    return String(str || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      .replace(/\r?\n/g, "\\n");
+  }
+
   function downloadIcs() {
     const title = document.getElementById("eventTitle").value.trim() || "請假提醒";
     const startVal = document.getElementById("startTime").value;
@@ -517,24 +547,29 @@
       return;
     }
 
-    const formatIcsDate = (isoStr) => isoStr.replace(/[-:]/g, "") + "00";
+    const dtStartUtc = localIsoToUtcIcs(startVal);
+    const dtEndUtc = localIsoToUtcIcs(endVal);
     const nowUtc = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
     const icsContent = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "PRODID:-//Screenshot Leave To ICS//TW",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
       "BEGIN:VEVENT",
-      `UID:${Date.now()}@leave-screenshot`,
+      `UID:${Date.now()}-${Math.random().toString(36).slice(2, 8)}@leave-screenshot`,
       `DTSTAMP:${nowUtc}`,
-      `DTSTART;TZID=Asia/Taipei:${formatIcsDate(startVal)}`,
-      `DTEND;TZID=Asia/Taipei:${formatIcsDate(endVal)}`,
-      `SUMMARY:${title}`,
-      `DESCRIPTION:${desc}`,
+      `DTSTART:${dtStartUtc}`,
+      `DTEND:${dtEndUtc}`,
+      `SUMMARY:${escapeIcsText(title)}`,
+      `DESCRIPTION:${escapeIcsText(desc)}`,
+      "STATUS:CONFIRMED",
+      "TRANSP:OPAQUE",
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
-      "DESCRIPTION:差假提醒",
-      `TRIGGER:${trigger}`,
+      `DESCRIPTION:${escapeIcsText(title)}`,
+      `TRIGGER;RELATED=START:${trigger}`,
       "END:VALARM",
       "END:VEVENT",
       "END:VCALENDAR"
@@ -549,6 +584,28 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  function openGoogleCalendar() {
+    const title = document.getElementById("eventTitle").value.trim() || "請假提醒";
+    const startVal = document.getElementById("startTime").value;
+    const endVal = document.getElementById("endTime").value;
+    const desc = document.getElementById("eventDesc").value.trim();
+
+    if (!startVal || !endVal) {
+      alert("請先確認開始與結束時間");
+      return;
+    }
+
+    const dtStartUtc = localIsoToUtcIcs(startVal);
+    const dtEndUtc = localIsoToUtcIcs(endVal);
+
+    const gcalUrl = "[https://calendar.google.com/calendar/render?action=TEMPLATE](https://calendar.google.com/calendar/render?action=TEMPLATE)"
+      + `&text=${encodeURIComponent(title)}`
+      + `&dates=${encodeURIComponent(`${dtStartUtc}/${dtEndUtc}`)}`
+      + `&details=${encodeURIComponent(desc)}`;
+
+    window.open(gcalUrl, "_blank", "noopener");
   }
 </script>
 
