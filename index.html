@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>拍假單 v2.2 — 假單截圖轉行事曆 (.ics)</title>
+  <title>拍假單 v2.3 — 假單截圖轉行事曆 (.ics)</title>
   <style>
     :root {
       --primary: #0f4c81;
@@ -160,6 +160,7 @@
       font-weight: 600;
       color: var(--primary);
       word-break: break-word;
+      white-space: pre-wrap;
     }
     .status.error {
       color: var(--danger);
@@ -188,7 +189,7 @@
 <body>
 
 <div class="container">
-  <h1>拍假單 — 假單截圖轉行事曆<span class="ver-tag">v2.2</span></h1>
+  <h1>拍假單 — 假單截圖轉行事曆<span class="ver-tag">v2.3</span></h1>
 
   <div class="card">
     <div class="card-title">
@@ -430,6 +431,10 @@
       + ":generateContent?key="
       + encodeURIComponent(apiKey);
 
+    const safeEndpointDisplay = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)"
+      + encodeURIComponent(safeModel)
+      + ":generateContent?key=***";
+
     let response;
     try {
       response = await fetch(apiEndpoint, {
@@ -452,12 +457,20 @@
         })
       });
     } catch (networkErr) {
-      throw new Error("Failed to fetch（無法連至 Google API，請確認網路狀態）");
+      throw new Error(`Failed to fetch | endpoint=${safeEndpointDisplay}`);
     }
 
-    const data = await response.json().catch(() => ({}));
+    const rawBodyText = await response.text().catch(() => "");
+    let data = {};
+    try {
+      data = rawBodyText ? JSON.parse(rawBodyText) : {};
+    } catch (_) {
+      data = {};
+    }
+
     if (!response.ok) {
-      throw new Error(`${data.error?.message || "API 錯誤"} [HTTP ${response.status} | model=${safeModel}]`);
+      const detail = data.error?.message || rawBodyText.slice(0, 200) || "無回應內容";
+      throw new Error(`HTTP ${response.status} | model=${safeModel} | ${detail} | endpoint=${safeEndpointDisplay}`);
     }
 
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
